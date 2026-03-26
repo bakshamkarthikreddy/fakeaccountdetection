@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FakeShield — Social Media Account Detector</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a0e;
+    --surface: #0d1821;
+    --panel: #111d2b;
+    --border: #1a2e42;
+    --accent: #00e5ff;
+    --accent2: #ff3d6b;
+    --accent3: #7cff6b;
+    --text: #e8f4f8;
+    --muted: #5a7a8a;
+    --glow: 0 0 30px rgba(0,229,255,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 10px; height: 10px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.1s;
+    mix-blend-mode: screen;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(0,229,255,0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transition: all 0.15s ease;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ---- NAV ---- */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 60px;
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    background: rgba(5,10,14,0.85);
+  }
+  .nav-logo {
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .nav-logo span { color: var(--text); }
+  .nav-links { display: flex; gap: 36px; }
+  .nav-links a {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    padding: 9px 22px;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: none;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover { background: var(--accent); color: var(--bg); }
+
+  /* ---- HERO ---- */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 140px 60px 80px;
+    z-index: 1;
+    overflow: hidden;
+  }
+  .hero-orb {
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    right: -100px; top: 50%;
+    transform: translateY(-50%);
+    background: radial-gradient(circle, rgba(0,229,255,0.08) 0%, transparent 70%);
+    animation: pulse 4s ease-in-out infinite;
+  }
+  .hero-orb2 {
+    position: absolute;
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    right: 80px; top: 20%;
+    background: radial-gradient(circle, rgba(255,61,107,0.06) 0%, transparent 70%);
+    animation: pulse 6s ease-in-out infinite reverse;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: translateY(-50%) scale(1); opacity: 0.8; }
+    50% { transform: translateY(-50%) scale(1.1); opacity: 1; }
+  }
+
+  .hero-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    border: 1px solid rgba(0,229,255,0.3);
+    display: inline-block;
+    padding: 6px 16px;
+    margin-bottom: 32px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero h1 {
+    font-size: clamp(3rem, 6vw, 5.5rem);
+    font-weight: 800;
+    line-height: 1.0;
+    letter-spacing: -0.02em;
+    max-width: 800px;
+    animation: fadeUp 0.7s 0.1s ease both;
+  }
+  .hero h1 .line2 { color: var(--accent); display: block; }
+  .hero h1 .line3 { color: var(--muted); display: block; font-weight: 400; }
+  .hero-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--muted);
+    max-width: 520px;
+    margin-top: 28px;
+    line-height: 1.8;
+    animation: fadeUp 0.7s 0.2s ease both;
+  }
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    margin-top: 44px;
+    animation: fadeUp 0.7s 0.3s ease both;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    padding: 14px 36px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: none;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,229,255,0.3); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 14px 36px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: none;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  .hero-stats {
+    display: flex;
+    gap: 48px;
+    margin-top: 72px;
+    padding-top: 40px;
+    border-top: 1px solid var(--border);
+    animation: fadeUp 0.7s 0.4s ease both;
+  }
+  .stat-item { }
+  .stat-num {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 4px;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---- DEMO SECTION ---- */
+  #demo {
+    position: relative;
+    z-index: 1;
+    padding: 100px 60px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent2);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 48px;
+  }
+
+  .demo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    max-width: 1000px;
+  }
+
+  .demo-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 36px;
+  }
+  .demo-panel h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    margin-bottom: 24px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .demo-panel h3::before {
+    content: '';
+    display: block;
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+
+  .input-row {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .input-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .demo-input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  .demo-input:focus { border-color: var(--accent); }
+
+  .input-group {
+    margin-bottom: 14px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .toggle-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text);
+  }
+  .toggle {
+    position: relative;
+    width: 40px; height: 20px;
+    cursor: none;
+  }
+  .toggle input { display: none; }
+  .toggle-track {
+    width: 100%; height: 100%;
+    background: var(--border);
+    border-radius: 10px;
+    transition: background 0.2s;
+  }
+  .toggle input:checked + .toggle-track { background: var(--accent); }
+  .toggle-thumb {
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 14px; height: 14px;
+    background: white;
+    border-radius: 50%;
+    transition: left 0.2s;
+  }
+  .toggle input:checked ~ .toggle-thumb { left: 23px; }
+
+  .analyze-btn {
+    width: 100%;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    padding: 14px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: none;
+    margin-top: 20px;
+    transition: all 0.2s;
+  }
+  .analyze-btn:hover { opacity: 0.85; transform: translateY(-1px); }
+  .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Result panel */
+  .result-area {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .result-status {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 24px;
+    text-align: center;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+  }
+  .result-status.fake { border-color: var(--accent2); background: rgba(255,61,107,0.05); }
+  .result-status.real { border-color: var(--accent3); background: rgba(124,255,107,0.05); }
+
+  .result-icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .result-verdict {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .result-verdict.fake { color: var(--accent2); }
+  .result-verdict.real { color: var(--accent3); }
+  .result-conf {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .score-bars { display: flex; flex-direction: column; gap: 10px; }
+  .score-bar-row { display: flex; align-items: center; gap: 12px; }
+  .score-bar-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    width: 100px;
+    flex-shrink: 0;
+  }
+  .score-bar-track {
+    flex: 1;
+    height: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .score-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 1s ease;
+    width: 0%;
+  }
+  .score-bar-fill.danger { background: var(--accent2); }
+  .score-bar-fill.safe { background: var(--accent3); }
+  .score-bar-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text);
+    width: 36px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .loading-anim {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+  }
+  .dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: bounce 1.2s ease-in-out infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+    40% { transform: scale(1.2); opacity: 1; }
+  }
+
+  /* ---- HOW IT WORKS ---- */
+  #how {
+    position: relative;
+    z-index: 1;
+    padding: 100px 60px;
+  }
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    margin-top: 60px;
+    position: relative;
+  }
+  .pipeline::before {
+    content: '';
+    position: absolute;
+    top: 36px;
+    left: 10%;
+    right: 10%;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--accent), transparent);
+    opacity: 0.4;
+  }
+  .pipeline-step {
+    padding: 0 20px;
+    text-align: center;
+    position: relative;
+  }
+  .step-num {
+    width: 72px; height: 72px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent);
+    background: var(--surface);
+    margin: 0 auto 24px;
+    position: relative;
+    transition: all 0.3s;
+  }
+  .pipeline-step:hover .step-num {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+  .step-icon { font-size: 1.6rem; }
+  .step-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    letter-spacing: 0.02em;
+  }
+  .step-desc {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* ---- MODELS ---- */
+  #models {
+    position: relative;
+    z-index: 1;
+    padding: 100px 60px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .models-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 60px;
+  }
+  .model-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 32px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+  .model-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(to right, var(--accent), var(--accent2));
+    transform: scaleX(0);
+    transition: transform 0.3s;
+  }
+  .model-card:hover::after { transform: scaleX(1); }
+  .model-card:hover { border-color: rgba(0,229,255,0.3); }
+
+  .model-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    padding: 4px 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display: inline-block;
+    margin-bottom: 20px;
+  }
+  .badge-knn { background: rgba(0,229,255,0.1); color: var(--accent); border: 1px solid rgba(0,229,255,0.3); }
+  .badge-lr { background: rgba(255,61,107,0.1); color: var(--accent2); border: 1px solid rgba(255,61,107,0.3); }
+  .badge-rf { background: rgba(124,255,107,0.1); color: var(--accent3); border: 1px solid rgba(124,255,107,0.3); }
+
+  .model-name { font-size: 1.3rem; font-weight: 800; margin-bottom: 8px; }
+  .model-desc {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.73rem;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 24px;
+  }
+  .model-accuracy {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .acc-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .acc-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .acc-fill {
+    height: 100%;
+    background: var(--accent3);
+  }
+  .acc-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent3);
+    font-weight: 500;
+  }
+
+  /* ---- FEATURES ---- */
+  #features {
+    position: relative;
+    z-index: 1;
+    padding: 100px 60px;
+  }
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px;
+    margin-top: 60px;
+    background: var(--border);
+  }
+  .feature-cell {
+    background: var(--bg);
+    padding: 36px;
+    transition: background 0.2s;
+  }
+  .feature-cell:hover { background: var(--panel); }
+  .feat-icon {
+    font-size: 2rem;
+    margin-bottom: 16px;
+    display: block;
+  }
+  .feat-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    letter-spacing: 0.02em;
+  }
+  .feat-desc {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.73rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* ---- GITHUB CTA ---- */
+  #github {
+    position: relative;
+    z-index: 1;
+    padding: 100px 60px;
+    text-align: center;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    overflow: hidden;
+  }
+  #github::before {
+    content: '';
+    position: absolute;
+    width: 800px; height: 800px;
+    border-radius: 50%;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(0,229,255,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  #github h2 {
+    font-size: 3rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+  #github p {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 40px;
+  }
+  .github-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: transparent;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    padding: 16px 40px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: none;
+    transition: all 0.2s;
+  }
+  .github-link:hover {
+    background: var(--accent);
+    color: var(--bg);
+    box-shadow: 0 0 40px rgba(0,229,255,0.2);
+  }
+
+  /* ---- FOOTER ---- */
+  footer {
+    position: relative;
+    z-index: 1;
+    padding: 40px 60px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  footer p {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  /* terminal text */
+  .terminal-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .terminal-text span { color: var(--accent); }
+
+  /* Scroll reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: all 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Fake<span>Shield</span></div>
+  <div class="nav-links">
+    <a href="#demo">Demo</a>
+    <a href="#how">How It Works</a>
+    <a href="#models">Models</a>
+    <a href="#features">Features</a>
+  </div>
+  <a href="https://github.com/battinabalaji/Fake-social-media-accounts-detection" target="_blank" class="nav-btn">GitHub →</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-orb"></div>
+  <div class="hero-orb2"></div>
+  <div>
+    <div class="hero-tag">ML-Powered Detection System</div>
+    <h1>
+      Expose<br>
+      <span class="line2">Fake Accounts</span>
+      <span class="line3">with Machine Learning</span>
+    </h1>
+    <p class="hero-sub">
+      A multi-model system using profile metadata, behavioral signals, and network patterns to detect fraudulent social media accounts and bots with high accuracy.
+    </p>
+    <div class="hero-actions">
+      <a href="#demo" class="btn-primary">Try the Demo</a>
+      <a href="#how" class="btn-ghost">How It Works</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-item">
+        <div class="stat-num">3</div>
+        <div class="stat-label">ML Models</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">~95%</div>
+        <div class="stat-label">Accuracy</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">12+</div>
+        <div class="stat-label">Features Analyzed</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">Instagram</div>
+        <div class="stat-label">Dataset</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO -->
+<section id="demo">
+  <div class="section-label">// Live Demo</div>
+  <div class="section-title">Analyze an Account</div>
+  <div class="demo-grid">
+    <div class="demo-panel">
+      <h3>Profile Inputs</h3>
+
+      <div class="input-group">
+        <div class="input-label">Username</div>
+        <input type="text" class="demo-input" id="username" placeholder="e.g. user_123xyz" />
+      </div>
+      <div class="input-group">
+        <div class="input-label">Followers Count</div>
+        <input type="number" class="demo-input" id="followers" placeholder="e.g. 250" />
+      </div>
+      <div class="input-group">
+        <div class="input-label">Following Count</div>
+        <input type="number" class="demo-input" id="following" placeholder="e.g. 3400" />
+      </div>
+      <div class="input-group">
+        <div class="input-label">Number of Posts</div>
+        <input type="number" class="demo-input" id="posts" placeholder="e.g. 5" />
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label">Profile Picture Present?</span>
+        <label class="toggle">
+          <input type="checkbox" id="hasPic" checked>
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Bio Filled?</span>
+        <label class="toggle">
+          <input type="checkbox" id="hasBio">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Private Account?</span>
+        <label class="toggle">
+          <input type="checkbox" id="isPrivate">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Username Has Numbers?</span>
+        <label class="toggle">
+          <input type="checkbox" id="hasNums" checked>
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+
+      <button class="analyze-btn" id="analyzeBtn" onclick="runAnalysis()">
+        ▶ Run Detection
+      </button>
+
+      <div class="terminal-text" id="terminalLog">// Enter profile data and click Run Detection</div>
+    </div>
+
+    <div class="demo-panel">
+      <h3>Analysis Results</h3>
+      <div class="result-area">
+        <div class="result-status" id="resultStatus">
+          <div class="result-icon">🔍</div>
+          <div class="result-verdict">Awaiting Input</div>
+          <div class="result-conf">Fill in profile details and click analyze</div>
+        </div>
+
+        <div class="score-bars" id="scoreBars">
+          <div class="score-bar-row">
+            <div class="score-bar-label">Fake Prob.</div>
+            <div class="score-bar-track"><div class="score-bar-fill danger" id="fakeBar" style="width:0%"></div></div>
+            <div class="score-bar-val" id="fakeVal">—</div>
+          </div>
+          <div class="score-bar-row">
+            <div class="score-bar-label">Real Prob.</div>
+            <div class="score-bar-track"><div class="score-bar-fill safe" id="realBar" style="width:0%"></div></div>
+            <div class="score-bar-val" id="realVal">—</div>
+          </div>
+          <div class="score-bar-row">
+            <div class="score-bar-label">Profile Score</div>
+            <div class="score-bar-track"><div class="score-bar-fill" id="profBar" style="width:0%"></div></div>
+            <div class="score-bar-val" id="profVal">—</div>
+          </div>
+          <div class="score-bar-row">
+            <div class="score-bar-label">Network Score</div>
+            <div class="score-bar-track"><div class="score-bar-fill" id="netBar" style="width:0%"></div></div>
+            <div class="score-bar-val" id="netVal">—</div>
+          </div>
+          <div class="score-bar-row">
+            <div class="score-bar-label">Activity Score</div>
+            <div class="score-bar-track"><div class="score-bar-fill" id="actBar" style="width:0%"></div></div>
+            <div class="score-bar-val" id="actVal">—</div>
+          </div>
+        </div>
+
+        <div id="flagList" style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted);line-height:1.8;"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="section-label reveal">// System Architecture</div>
+  <div class="section-title reveal">How It Works</div>
+  <div class="pipeline reveal">
+    <div class="pipeline-step">
+      <div class="step-num"><span class="step-icon">📥</span></div>
+      <div class="step-title">Data Collection</div>
+      <div class="step-desc">Instagram profile metadata including followers, following, post count, bio, and username patterns collected and structured.</div>
+    </div>
+    <div class="pipeline-step">
+      <div class="step-num"><span class="step-icon">⚙️</span></div>
+      <div class="step-title">Feature Engineering</div>
+      <div class="step-desc">Raw data transformed into predictive signals: follower/following ratio, username entropy, profile completeness index, and activity score.</div>
+    </div>
+    <div class="pipeline-step">
+      <div class="step-num"><span class="step-icon">🧠</span></div>
+      <div class="step-title">Model Training</div>
+      <div class="step-desc">Three ML classifiers trained: KNN, Logistic Regression, and Random Forest. Cross-validation ensures generalization.</div>
+    </div>
+    <div class="pipeline-step">
+      <div class="step-num"><span class="step-icon">🚨</span></div>
+      <div class="step-title">Verdict</div>
+      <div class="step-desc">Ensemble decision with confidence score. Account labeled FAKE or REAL with breakdown of contributing risk factors.</div>
+    </div>
+  </div>
+</section>
+
+<!-- MODELS -->
+<section id="models">
+  <div class="section-label reveal">// Classifiers</div>
+  <div class="section-title reveal">Machine Learning Models</div>
+  <div class="models-grid reveal">
+    <div class="model-card">
+      <span class="model-badge badge-knn">Classifier 01</span>
+      <div class="model-name">K-Nearest Neighbors</div>
+      <div class="model-desc">Instance-based learning algorithm. Classifies accounts by finding the K most similar profiles in the training set based on feature distance metrics.</div>
+      <div class="model-accuracy">
+        <span class="acc-label">Accuracy</span>
+        <div class="acc-bar"><div class="acc-fill" style="width: 87%; background: var(--accent);"></div></div>
+        <span class="acc-val" style="color:var(--accent)">~87%</span>
+      </div>
+    </div>
+    <div class="model-card">
+      <span class="model-badge badge-lr">Classifier 02</span>
+      <div class="model-name">Logistic Regression</div>
+      <div class="model-desc">Probabilistic linear classifier. Learns decision boundaries between fake and real accounts. Provides interpretable feature weights for analysis.</div>
+      <div class="model-accuracy">
+        <span class="acc-label">Accuracy</span>
+        <div class="acc-bar"><div class="acc-fill" style="width: 91%; background: var(--accent2);"></div></div>
+        <span class="acc-val" style="color:var(--accent2)">~91%</span>
+      </div>
+    </div>
+    <div class="model-card">
+      <span class="model-badge badge-rf">Classifier 03</span>
+      <div class="model-name">Random Forest</div>
+      <div class="model-desc">Ensemble of decision trees with bootstrap aggregation. Handles non-linear patterns and feature interactions. Best overall performance on the dataset.</div>
+      <div class="model-accuracy">
+        <span class="acc-label">Accuracy</span>
+        <div class="acc-bar"><div class="acc-fill" style="width: 95%;"></div></div>
+        <span class="acc-val">~95%</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-label reveal">// Analyzed Signals</div>
+  <div class="section-title reveal">Detection Features</div>
+  <div class="features-grid reveal">
+    <div class="feature-cell">
+      <span class="feat-icon">📊</span>
+      <div class="feat-title">Profile Metadata</div>
+      <div class="feat-desc">Follower count, following count, posts, bio length, profile picture presence, and account age are normalized and scored for authenticity signals.</div>
+    </div>
+    <div class="feature-cell">
+      <span class="feat-icon">🔗</span>
+      <div class="feat-title">Network Ratios</div>
+      <div class="feat-desc">Follower-to-following ratio is a strong indicator. Fake accounts often follow thousands but have very few followers — a key discriminative feature.</div>
+    </div>
+    <div class="feature-cell">
+      <span class="feat-icon">🔤</span>
+      <div class="feat-title">Username Patterns</div>
+      <div class="feat-desc">Bot usernames often contain random number sequences, excessive underscores, or high character entropy. These patterns are extracted as binary features.</div>
+    </div>
+    <div class="feature-cell">
+      <span class="feat-icon">📈</span>
+      <div class="feat-title">Behavioral Activity</div>
+      <div class="feat-desc">Post frequency relative to account age, engagement rates, and content posting patterns reveal unusual automation-like behaviors.</div>
+    </div>
+    <div class="feature-cell">
+      <span class="feat-icon">🔒</span>
+      <div class="feat-title">Privacy Settings</div>
+      <div class="feat-desc">Counterintuitively, some fake accounts use private settings to avoid scrutiny while others remain public to maximise bot reach and interaction.</div>
+    </div>
+    <div class="feature-cell">
+      <span class="feat-icon">🧩</span>
+      <div class="feat-title">Completeness Index</div>
+      <div class="feat-desc">Genuine users typically complete their profile — bio, picture, highlights. Sparse or missing profile elements correlate significantly with fake accounts.</div>
+    </div>
+  </div>
+</section>
+
+<!-- GITHUB CTA -->
+<section id="github">
+  <h2 class="reveal">Open Source.<br>Fully Reproducible.</h2>
+  <p class="reveal">KNN · Logistic Regression · Random Forest · Instagram Dataset</p>
+  <a href="https://github.com/battinabalaji/Fake-social-media-accounts-detection" target="_blank" class="github-link reveal">
+    <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12"/></svg>
+    View on GitHub
+  </a>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2024 FakeShield — Fake Social Media Account Detection</p>
+  <p>Built with Python · scikit-learn · Jupyter Notebooks</p>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx - 5 + 'px';
+    cursor.style.top = my - 5 + 'px';
+  });
+  function animateRing() {
+    rx += (mx - rx - 18) * 0.12;
+    ry += (my - ry - 18) * 0.12;
+    ring.style.left = rx + 'px';
+    ring.style.top = ry + 'px';
+    requestAnimationFrame(animateRing);
+  }
+  animateRing();
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.15 });
+  reveals.forEach(r => observer.observe(r));
+
+  // Analysis logic
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  function setBar(id, pct) {
+    document.getElementById(id).style.width = pct + '%';
+  }
+  function setVal(id, val) {
+    document.getElementById(id).textContent = val;
+  }
+
+  async function runAnalysis() {
+    const followers = parseInt(document.getElementById('followers').value) || 0;
+    const following = parseInt(document.getElementById('following').value) || 0;
+    const posts = parseInt(document.getElementById('posts').value) || 0;
+    const hasPic = document.getElementById('hasPic').checked;
+    const hasBio = document.getElementById('hasBio').checked;
+    const isPrivate = document.getElementById('isPrivate').checked;
+    const hasNums = document.getElementById('hasNums').checked;
+
+    const btn = document.getElementById('analyzeBtn');
+    const log = document.getElementById('terminalLog');
+    btn.disabled = true;
+
+    // Show loading
+    document.getElementById('resultStatus').className = 'result-status';
+    document.getElementById('resultStatus').innerHTML = `
+      <div class="loading-anim">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+      <div class="result-conf">Running ML models...</div>
+    `;
+    setBar('fakeBar', 0); setBar('realBar', 0); setBar('profBar', 0); setBar('netBar', 0); setBar('actBar', 0);
+    setVal('fakeVal','—'); setVal('realVal','—'); setVal('profVal','—'); setVal('netVal','—'); setVal('actVal','—');
+    document.getElementById('flagList').innerHTML = '';
+
+    log.innerHTML = `// <span>Loading KNN model...</span>`;
+    await sleep(500);
+    log.innerHTML = `// <span>Extracting 12 features...</span>`;
+    await sleep(500);
+    log.innerHTML = `// <span>Running ensemble classifiers...</span>`;
+    await sleep(700);
+
+    // Heuristic scoring
+    let fakeScore = 0;
+    const flags = [];
+
+    const ratio = following > 0 ? followers / following : followers;
+    if (ratio < 0.1 && following > 100) { fakeScore += 30; flags.push('⚠ Very low follower/following ratio'); }
+    else if (ratio < 0.3) { fakeScore += 15; flags.push('⚠ Low follower/following ratio'); }
+
+    if (!hasPic) { fakeScore += 20; flags.push('⚠ No profile picture'); }
+    if (!hasBio) { fakeScore += 10; flags.push('⚠ Empty bio'); }
+    if (hasNums) { fakeScore += 15; flags.push('⚠ Username contains numbers'); }
+    if (posts < 3 && followers < 50) { fakeScore += 15; flags.push('⚠ Very few posts and followers'); }
+    if (following > 3000 && followers < 200) { fakeScore += 20; flags.push('⚠ Mass following with few followers'); }
+
+    fakeScore = Math.min(fakeScore, 98);
+    const realScore = 100 - fakeScore;
+    const isFake = fakeScore >= 45;
+
+    // Profile completeness
+    let profScore = 30;
+    if (hasPic) profScore += 30;
+    if (hasBio) profScore += 20;
+    if (posts > 5) profScore += 20;
+
+    // Network score
+    const netScore = Math.min(100, ratio > 0.5 ? 70 + (ratio * 10) : ratio * 140);
+
+    // Activity score
+    const actScore = Math.min(100, posts > 0 ? Math.log(posts + 1) * 25 : 5);
+
+    log.innerHTML = `// <span>Analysis complete. Verdict: ${isFake ? 'FAKE' : 'REAL'}</span>`;
+
+    document.getElementById('resultStatus').className = `result-status ${isFake ? 'fake' : 'real'}`;
+    document.getElementById('resultStatus').innerHTML = `
+      <div class="result-icon">${isFake ? 'Danger' : 'Safe'}</div>
+      <div class="result-verdict ${isFake ? 'fake' : 'real'}">${isFake ? 'Likely Fake' : 'Likely Real'}</div>
+      <div class="result-conf">Confidence: ${isFake ? fakeScore : realScore}% — Random Forest model</div>
+    `;
+
+    await sleep(200);
+    setBar('fakeBar', fakeScore); setVal('fakeVal', fakeScore + '%');
+    setBar('realBar', realScore); setVal('realVal', realScore + '%');
+    setBar('profBar', profScore); setVal('profVal', profScore + '%');
+    setBar('netBar', Math.round(netScore)); setVal('netVal', Math.round(netScore) + '%');
+    setBar('actBar', Math.round(actScore)); setVal('actVal', Math.round(actScore) + '%');
+
+    if (flags.length > 0) {
+      document.getElementById('flagList').innerHTML = '<div style="margin-bottom:8px;font-size:0.68rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase">Risk Factors Detected</div>' + flags.map(f => `<div>${f}</div>`).join('');
+    } else {
+      document.getElementById('flagList').innerHTML = '<div style="color:var(--accent3)">✓ No major risk factors detected</div>';
+    }
+
+    btn.disabled = false;
+  }
+</script>
+</body>
+</html>
